@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090910">
+<title>Ansar Basha OS | College Management System</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:Arial,sans-serif;
+  background:#090910;
+  color:#fff;
+  display:grid;
+  place-items:center;
+  padding:20px;
+}
+.card{
+  width:100%;
+  max-width:420px;
+  padding:35px;
+  background:#151522;
+  border:1px solid #303047;
+  border-radius:22px;
+  box-shadow:0 20px 70px #0008;
+}
+.logo{
+  font-size:30px;
+  font-weight:bold;
+  color:#a78bfa;
+  margin-bottom:8px;
+}
+.subtitle{color:#aaa;margin-bottom:30px}
+h2{margin-bottom:20px}
+input,button{
+  width:100%;
+  padding:14px;
+  margin:9px 0;
+  border-radius:10px;
+  font-size:15px;
+}
+input{
+  background:#202033;
+  color:white;
+  border:1px solid #41415a;
+}
+button{
+  border:0;
+  background:#8b5cf6;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+button.secondary{
+  background:#29293a;
+  border:1px solid #45455b;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+#message{
+  color:#fbbf24;
+  font-size:14px;
+  line-height:1.5;
+  margin-top:15px;
+  overflow-wrap:anywhere;
+}
+#dashboard{display:none}
+.role{
+  color:#a78bfa;
+  font-weight:bold;
+  text-transform:uppercase;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card" id="authScreen">
+  <div class="logo">Ansar Basha OS</div>
+  <div class="subtitle">College Management System</div>
+
+  <h2>Welcome Back</h2>
+
+  <form id="loginForm">
+    <input id="email" type="email"
+      placeholder="Email address" required>
+
+    <input id="password" type="password"
+      placeholder="Password" required>
+
+    <button type="submit">Sign In</button>
+  </form>
+
+  <button class="secondary" id="googleBtn">
+    Continue with Google
+  </button>
+
+  <button class="secondary" id="appleBtn">
+    Continue with Apple
+  </button>
+
+  <div id="message" aria-live="polite"></div>
+</div>
+
+<div class="card" id="dashboard">
+  <div class="logo">Ansar Basha OS</div>
+  <div class="subtitle">College Management System</div>
+  <h2>Welcome!</h2>
+  <p>Authentication successful.</p>
+  <p>Your role: <span class="role" id="userRole"></span></p>
+  <button id="logoutBtn">Logout</button>
+</div>
+
+<script type="module">
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  OAuthProvider,
+  signInWithRedirect,
+  getRedirectResult,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAokNsXeNORq92HW5oiqgdphCBLHa4sUHM",
+  authDomain: "ansar-basha-os.firebaseapp.com",
+  projectId: "ansar-basha-os",
+  storageBucket: "ansar-basha-os.firebasestorage.app",
+  messagingSenderId: "919424946922",
+  appId: "1:919424946922:web:563559f288f34e903fbd93"
+};
+
+const authScreen = document.getElementById("authScreen");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+let auth;
+
+function showError(error) {
+  message.textContent = error.message || "Something went wrong.";
+}
+
+try {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+
+  await getRedirectResult(auth);
+
+  document.getElementById("loginForm")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("email").value,
+          document.getElementById("password").value
+        );
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+  document.getElementById("googleBtn")
+    .addEventListener("click", async () => {
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithRedirect(auth, provider);
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+  document.getElementById("appleBtn")
+    .addEventListener("click", async () => {
+      try {
+        const provider = new OAuthProvider("apple.com");
+        await signInWithRedirect(auth, provider);
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      dashboard.style.display = "none";
+      authScreen.style.display = "block";
+      return;
+    }
+
+    try {
+      const token = await user.getIdTokenResult(true);
+      const role = token.claims.role;
+
+      if (!["admin", "faculty", "student"].includes(role)) {
+        message.textContent =
+          "Your account has no authorised role. Contact the administrator.";
+        await signOut(auth);
+        return;
+      }
+
+      authScreen.style.display = "none";
+      dashboard.style.display = "block";
+      document.getElementById("userRole").textContent = role;
+
+    } catch (error) {
+      showError(error);
+      await signOut(auth);
+    }
+  });
+
+  document.getElementById("logoutBtn")
+    .addEventListener("click", () => signOut(auth));
+
+} catch (error) {
+  showError(error);
+}
+</script>
+
+</body>
+</html>
